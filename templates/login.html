@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_login') }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6 col-lg-5">
+    <div class="card border-0 shadow-sm p-4">
+      <h2 class="h4 fw-bold mb-1"><i class="bi bi-box-arrow-in-right text-success me-2"></i>{{ t('nav_login') }}</h2>
+      <p class="text-muted small mb-4">Access your Farmer, Owner, Operator, or Admin dashboard.</p>
+
+      <form method="post" action="{{ url_for('auth.login') }}">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">{{ t('email') }}</label>
+          <input type="email" id="loginEmail" name="email" class="form-control" required placeholder="you@agrirent.in">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">{{ t('password') }}</label>
+          <input type="password" id="loginPassword" name="password" class="form-control" required placeholder="••••••">
+        </div>
+        <div class="d-grid mb-3">
+          <button type="submit" class="btn btn-agri btn-lg fw-semibold">{{ t('nav_login') }}</button>
+        </div>
+      </form>
+
+      <hr>
+      <div class="small text-muted fw-semibold mb-2">Demo Quick-Fill Accounts (Password: <code>demo123</code>)</div>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <button type="button" class="btn btn-outline-success btn-sm demo-login-btn" data-email="farmer@agrirent.in" data-password="demo123">Farmer</button>
+        <button type="button" class="btn btn-outline-primary btn-sm demo-login-btn" data-email="owner@agrirent.in" data-password="demo123">Owner</button>
+        <button type="button" class="btn btn-outline-warning text-dark btn-sm demo-login-btn" data-email="operator@agrirent.in" data-password="demo123">Operator</button>
+        <button type="button" class="btn btn-outline-dark btn-sm demo-login-btn" data-email="admin@agrirent.in" data-password="demo123">Admin</button>
+      </div>
+      <div class="text-center small">
+        New to AgriRent? <a href="{{ url_for('auth.register') }}">{{ t('nav_register') }}</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

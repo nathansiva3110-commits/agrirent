@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}{{ t('owner_dashboard') }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1"><i class="bi bi-building-gear text-success me-2"></i>{{ t('owner_dashboard') }}</h1>
+    <p class="text-muted small mb-0">Manage your listed machinery, review booking requests, and assign operators.</p>
+  </div>
+  <a href="{{ url_for('owner.add_equipment') }}" class="btn btn-agri"><i class="bi bi-plus-circle me-1"></i>Add Equipment</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3">
+      <div class="small text-muted">My Machinery</div>
+      <div class="fs-3 fw-bold text-success">{{ summary.equipment_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3">
+      <div class="small text-muted">Pending Requests</div>
+      <div class="fs-3 fw-bold text-warning">{{ summary.pending_requests }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3">
+      <div class="small text-muted">Active Rentals</div>
+      <div class="fs-3 fw-bold text-primary">{{ summary.active_bookings }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3">
+      <div class="small text-muted">Paid Earnings</div>
+      <div class="fs-3 fw-bold text-dark">₹{{ "%.0f"|format(summary.revenue) }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Booking Requests & Operator Assignment -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white py-3 fw-bold"><i class="bi bi-inbox text-success me-2"></i>Incoming Booking Requests &amp; Assignments</div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Booking</th>
+          <th>Farmer</th>
+          <th>Schedule &amp; Total</th>
+          <th>Status &amp; Payment</th>
+          <th>Operator Assignment</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in bookings %}
+        <tr>
+          <td>
+            <div class="fw-bold">{{ b.booking_code }}</div>
+            <div class="small text-muted">{{ b.equipment_name }}</div>
+          </td>
+          <td class="small">
+            <div class="fw-semibold">{{ b.farmer_name }}</div>
+            <div class="text-muted">{{ b.farmer_phone }} &bull; {{ b.farmer_location }}</div>
+          </td>
+          <td class="small">
+            <div>{{ b.start_datetime }} ({{ b.duration_units }} {{ 'd' if b.rental_type == 'daily' else 'h' }})</div>
+            <div class="fw-bold text-success">₹{{ "%.2f"|format(b.total_amount) }}</div>
+          </td>
+          <td>
+            <span class="badge bg-secondary-subtle text-dark text-capitalize">{{ b.status.replace('_', ' ') }}</span>
+            {% if b.payment_status == 'paid' %}
+              <span class="badge bg-success ms-1">Paid</span>
+            {% endif %}
+          </td>
+          <td class="small">
+            {% if b.operator_name %}
+              <div class="fw-semibold">{{ b.operator_name }}</div>
+              <span class="badge bg-info-subtle text-dark">{{ b.assignment_status }}</span>
+            {% elif b.needs_operator %}
+              <span class="text-warning fw-semibold">Operator Requested</span>
+            {% else %}
+              <span class="text-muted">Self-operated</span>
+            {% endif %}
+
+            {% if b.status in ('approved', 'confirmed', 'in_progress') %}
+            <form method="post" action="{{ url_for('owner.assign_operator', booking_id=b.id) }}" class="mt-1 d-flex gap-1">
+              <select name="operator_id" class="form-select form-select-sm" style="max-width: 160px;" required>
+                <option value="">Select Operator</option>
+                {% for op in operators %}
+                <option value="{{ op.id }}" {{ 'selected' if b.operator_id == op.id else '' }}>{{ op.full_name }} ({{ op.location }})</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-outline-primary btn-sm">Assign</button>
+            </form>
+            {% endif %}
+          </td>
+          <td>
+            {% if b.status == 'pending' %}
+              <div class="d-flex gap-1">
+                <form method="post" action="{{ url_for('owner.booking_decision', booking_id=b.id) }}">
+                  <input type="hidden" name="decision" value="approved">
+                  <button type="submit" class="btn btn-success btn-sm">{{ t('approve') }}</button>
+                </form>
+                <form method="post" action="{{ url_for('owner.booking_decision', booking_id=b.id) }}">
+                  <input type="hidden" name="decision" value="rejected">
+                  <button type="submit" class="btn btn-outline-danger btn-sm">{{ t('reject') }}</button>
+                </form>
+              </div>
+            {% elif b.status == 'confirmed' and not b.assignment_id %}
+              <form method="post" action="{{ url_for('owner.update_booking_status', booking_id=b.id) }}">
+                <input type="hidden" name="status" value="in_progress">
+                <button type="submit" class="btn btn-primary btn-sm">Start Rental</button>
+              </form>
+            {% elif b.status == 'in_progress' and not b.assignment_id %}
+              <form method="post" action="{{ url_for('owner.update_booking_status', booking_id=b.id) }}">
+                <input type="hidden" name="status" value="completed">
+                <button type="submit" class="btn btn-success btn-sm">Mark Completed</button>
+              </form>
+            {% else %}
+              <span class="small text-muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center py-4 text-muted">No booking requests received yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- My Listed Equipment -->
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white py-3 fw-bold"><i class="bi bi-tools text-success me-2"></i>My Listed Equipment</div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Machinery</th>
+          <th>Location</th>
+          <th>Rates</th>
+          <th>Verification</th>
+          <th>Availability</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in equipment_list %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <img src="{{ url_for('static', filename=e.image_path) }}" alt="{{ e.name }}" width="56" height="40" class="rounded object-fit-cover">
+              <div>
+                <div class="fw-semibold">{{ e.name }}</div>
+                <div class="small text-muted">{{ e.category_name_en }} &bull; {{ e.brand_model }}</div>
+              </div>
+            </div>
+          </td>
+          <td>{{ e.location }}</td>
+          <td class="small">₹{{ "%.0f"|format(e.hourly_rate) }}/hr &bull; ₹{{ "%.0f"|format(e.daily_rate) }}/day</td>
+          <td>
+            {% if e.verification_status == 'approved' %}
+              <span class="badge bg-success">{{ t('verified') }}</span>
+            {% elif e.verification_status == 'rejected' %}
+              <span class="badge bg-danger">{{ t('rejected') }}</span>
+            {% else %}
+              <span class="badge bg-warning text-dark">{{ t('pending_verify') }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <form method="post" action="{{ url_for('owner.toggle_availability', equipment_id=e.id) }}">
+              <button type="submit" class="btn btn-sm {{ 'btn-outline-success' if e.is_available else 'btn-outline-secondary' }}">
+                {{ t('available') if e.is_available else t('unavailable') }}
+              </button>
+            </form>
+          </td>
+          <td>
+            <a href="{{ url_for('owner.edit_equipment', equipment_id=e.id) }}" class="btn btn-outline-primary btn-sm">Edit</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center py-4 text-muted">No machinery listed yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

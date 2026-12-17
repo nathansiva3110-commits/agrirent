@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% block title %}{{ t('admin_dashboard') }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1"><i class="bi bi-shield-lock text-success me-2"></i>{{ t('admin_dashboard') }}</h1>
+    <p class="text-muted small mb-0">Platform governance: verify listings, monitor payments, manage users &amp; complaints.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('admin.reports') }}" class="btn btn-outline-success"><i class="bi bi-file-earmark-bar-graph me-1"></i>View Report</a>
+    <a href="{{ url_for('admin.export_csv') }}" class="btn btn-agri"><i class="bi bi-download me-1"></i>Export CSV</a>
+  </div>
+</div>
+
+<!-- KPI Row -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card p-3">
+      <div class="small text-muted">Users (Farmers / Owners / Ops)</div>
+      <div class="fs-4 fw-bold text-success">{{ stats.farmers }} / {{ stats.owners }} / {{ stats.operators }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card p-3">
+      <div class="small text-muted">Listed Equipment</div>
+      <div class="fs-4 fw-bold text-primary">{{ stats.equipment }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card p-3">
+      <div class="small text-muted">Completed / Pending Bookings</div>
+      <div class="fs-4 fw-bold text-dark">{{ stats.completed_bookings }} / {{ stats.pending_bookings }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card p-3">
+      <div class="small text-muted">Total Paid Revenue</div>
+      <div class="fs-4 fw-bold text-success">₹{{ "%.2f"|format(stats.total_revenue) }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Equipment Verification -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white py-3 fw-bold"><i class="bi bi-patch-check text-success me-2"></i>Equipment Verification Queue</div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Equipment</th>
+          <th>Owner</th>
+          <th>Rates</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in equipment_list %}
+        <tr>
+          <td>
+            <div class="fw-semibold">{{ e.name }}</div>
+            <div class="small text-muted">{{ e.category_name }} &bull; {{ e.location }}</div>
+          </td>
+          <td>{{ e.owner_name }}</td>
+          <td class="small">₹{{ "%.0f"|format(e.hourly_rate) }}/hr &bull; ₹{{ "%.0f"|format(e.daily_rate) }}/day</td>
+          <td>
+            <span class="badge bg-{{ 'success' if e.verification_status == 'approved' else ('danger' if e.verification_status == 'rejected' else 'warning text-dark') }}">
+              {{ e.verification_status }}
+            </span>
+          </td>
+          <td>
+            <div class="d-flex gap-1">
+              <form method="post" action="{{ url_for('admin.verify_equipment', equipment_id=e.id) }}">
+                <input type="hidden" name="decision" value="approved">
+                <button type="submit" class="btn btn-success btn-sm">Approve</button>
+              </form>
+              <form method="post" action="{{ url_for('admin.verify_equipment', equipment_id=e.id) }}">
+                <input type="hidden" name="decision" value="rejected">
+                <button type="submit" class="btn btn-outline-danger btn-sm">Reject</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Bookings & Payments -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white py-3 fw-bold"><i class="bi bi-cash-coin text-success me-2"></i>Bookings &amp; Payment Records</div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Booking</th>
+          <th>Farmer / Owner</th>
+          <th>Amount</th>
+          <th>Booking Status</th>
+          <th>Payment Status</th>
+          <th>Refund Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in bookings %}
+        <tr>
+          <td>
+            <div class="fw-bold">{{ b.booking_code }}</div>
+            <div class="small text-muted">{{ b.equipment_name }}</div>
+          </td>
+          <td class="small">{{ b.farmer_name }} &rarr; {{ b.owner_name }}</td>
+          <td class="fw-semibold">₹{{ "%.2f"|format(b.total_amount) }}</td>
+          <td><span class="badge bg-secondary-subtle text-dark">{{ b.status }}</span></td>
+          <td class="small">
+            {% if b.payment_status %}
+              <span class="badge bg-{{ 'success' if b.payment_status == 'paid' else 'secondary' }}">{{ b.payment_status }}</span>
+              <div class="text-muted">{{ b.transaction_ref }} ({{ b.payment_method }})</div>
+            {% else %}
+              <span class="text-muted">Unpaid</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if b.payment_status == 'paid' %}
+            <form method="post" action="{{ url_for('admin.refund_payment', payment_id=b.payment_id) }}" class="d-flex gap-1">
+              <input type="text" name="refund_reason" class="form-control form-control-sm" placeholder="Reason" style="max-width: 120px;">
+              <button type="submit" class="btn btn-outline-danger btn-sm">Refund</button>
+            </form>
+            {% else %}
+              <span class="small text-muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Users & Complaints -->
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white py-3 fw-bold"><i class="bi bi-people text-success me-2"></i>Registered Users</div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light">
+            <tr><th>Name</th><th>Role</th><th>Location</th><th>Status</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ u.full_name }}</div>
+                <div class="text-muted" style="font-size:0.75rem;">{{ u.email }}</div>
+              </td>
+              <td><span class="badge bg-light text-dark border text-uppercase">{{ u.role }}</span></td>
+              <td class="small">{{ u.location }}</td>
+              <td><span class="badge bg-{{ 'success' if u.is_active else 'danger' }}">{{ 'Active' if u.is_active else 'Inactive' }}</span></td>
+              <td>
+                {% if u.id != current_user.id %}
+                <form method="post" action="{{ url_for('admin.toggle_user', user_id=u.id) }}">
+                  <button type="submit" class="btn btn-outline-secondary btn-sm">{{ 'Deactivate' if u.is_active else 'Activate' }}</button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white py-3 fw-bold"><i class="bi bi-chat-left-text text-warning me-2"></i>Complaints Management ({{ stats.open_complaints }} open)</div>
+      <div class="card-body">
+        {% for c in complaints %}
+        <div class="border rounded p-3 mb-3 bg-light">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <strong>{{ c.subject }}</strong>
+            <span class="badge bg-{{ 'success' if c.status == 'resolved' else 'warning text-dark' }}">{{ c.status }}</span>
+          </div>
+          <div class="small text-muted mb-2">By {{ c.user_name }} ({{ c.user_role }}) {% if c.booking_code %}&bull; {{ c.booking_code }}{% endif %}</div>
+          <p class="small mb-2">{{ c.description }}</p>
+          <form method="post" action="{{ url_for('admin.resolve_complaint', complaint_id=c.id) }}" class="row g-2">
+            <div class="col-7">
+              <input type="text" name="admin_response" class="form-control form-control-sm" value="{{ c.admin_response }}" placeholder="Admin response...">
+            </div>
+            <div class="col-3">
+              <select name="status" class="form-select form-select-sm">
+                <option value="open" {{ 'selected' if c.status == 'open' else '' }}>Open</option>
+                <option value="in_review" {{ 'selected' if c.status == 'in_review' else '' }}>In Review</option>
+                <option value="resolved" {{ 'selected' if c.status == 'resolved' else '' }}>Resolved</option>
+                <option value="closed" {{ 'selected' if c.status == 'closed' else '' }}>Closed</option>
+              </select>
+            </div>
+            <div class="col-2 d-grid">
+              <button type="submit" class="btn btn-agri btn-sm">Save</button>
+            </div>
+          </form>
+        </div>
+        {% else %}
+        <p class="text-muted small mb-0">No complaints recorded.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

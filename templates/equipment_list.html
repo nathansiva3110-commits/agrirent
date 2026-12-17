@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_equipment') }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 fw-bold mb-0"><i class="bi bi-tractor text-success me-2"></i>{{ t('nav_equipment') }}</h1>
+  <span class="badge bg-success-subtle text-success px-3 py-2">{{ items|length }} listings</span>
+</div>
+
+<!-- Search & Filter Panel -->
+<div class="card border-0 shadow-sm p-3 mb-4">
+  <form method="get" action="{{ url_for('main.equipment_list') }}" class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Keyword</label>
+      <input type="text" name="q" value="{{ filters.q }}" class="form-control" placeholder="{{ t('search_placeholder') }}">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Category</label>
+      <select name="category" class="form-select">
+        <option value="">{{ t('all_categories') }}</option>
+        {% for c in categories %}
+        <option value="{{ c.id }}" {{ 'selected' if filters.category == (c.id|string) else '' }}>
+          {{ c.name_ta if lang == 'ta' else c.name_en }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">{{ t('location') }}</label>
+      <select name="location" class="form-select">
+        <option value="">{{ t('all_locations') }}</option>
+        {% for loc in locations %}
+        <option value="{{ loc }}" {{ 'selected' if filters.location|lower == loc|lower else '' }}>{{ loc }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">{{ t('rental_type') }}</label>
+      <select name="rental_type" class="form-select">
+        <option value="hourly" {{ 'selected' if filters.rental_type == 'hourly' else '' }}>{{ t('hourly') }}</option>
+        <option value="daily" {{ 'selected' if filters.rental_type == 'daily' else '' }}>{{ t('daily') }}</option>
+      </select>
+    </div>
+    <div class="col-md-1">
+      <label class="form-label small fw-semibold">{{ t('max_price') }}</label>
+      <input type="number" name="max_price" value="{{ filters.max_price }}" class="form-control" min="0" placeholder="₹">
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-agri flex-grow-1"><i class="bi bi-funnel me-1"></i>{{ t('filter_btn') }}</button>
+      <a href="{{ url_for('main.equipment_list') }}" class="btn btn-outline-secondary" title="{{ t('reset_btn') }}"><i class="bi bi-arrow-counterclockwise"></i></a>
+    </div>
+    <div class="col-12">
+      <div class="form-check form-check-inline">
+        <input class="form-check-input" type="radio" name="available_only" value="1" id="availOnly" {{ 'checked' if filters.available_only == '1' else '' }}>
+        <label class="form-check-label small" for="availOnly">{{ t('only_available') }}</label>
+      </div>
+      <div class="form-check form-check-inline">
+        <input class="form-check-input" type="radio" name="available_only" value="0" id="showAllAvail" {{ 'checked' if filters.available_only == '0' else '' }}>
+        <label class="form-check-label small" for="showAllAvail">Include unavailable</label>
+      </div>
+    </div>
+  </form>
+</div>
+
+{% if items %}
+<div class="row g-4">
+  {% for item in items %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card equipment-card h-100">
+      <div class="equipment-img-wrap position-relative">
+        <img src="{{ url_for('static', filename=item.image_path) }}" alt="{{ item.name }}">
+        <span class="position-absolute top-0 end-0 m-2 badge {{ 'bg-success' if item.is_available else 'bg-secondary' }}">
+          {{ t('available') if item.is_available else t('unavailable') }}
+        </span>
+      </div>
+      <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="badge bg-success-subtle text-success">{{ item.category_name_ta if lang == 'ta' else item.category_name_en }}</span>
+          <span class="small text-muted"><i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ item.location }}</span>
+        </div>
+        <h5 class="card-title fw-bold mb-1">{{ item.name }}</h5>
+        <p class="small text-muted mb-2">{{ item.brand_model }} &bull; Owner: {{ item.owner_name }}</p>
+        <p class="small text-secondary mb-3">{{ item.description[:95] }}{% if item.description|length > 95 %}...{% endif %}</p>
+        <div class="d-flex gap-2 mb-3 flex-wrap">
+          <span class="price-badge small">₹{{ "%.0f"|format(item.hourly_rate) }} {{ t('per_hour') }}</span>
+          <span class="price-badge small">₹{{ "%.0f"|format(item.daily_rate) }} {{ t('per_day') }}</span>
+        </div>
+        <div class="mt-auto d-flex justify-content-between align-items-center">
+          <span class="small text-warning fw-semibold">
+            <i class="bi bi-star-fill"></i> {{ item.avg_rating if item.avg_rating else 'New' }}
+            {% if item.review_count %}({{ item.review_count }}){% endif %}
+          </span>
+          <a href="{{ url_for('main.equipment_detail', equipment_id=item.id) }}" class="btn btn-agri btn-sm px-3">{{ t('view_details') }}</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-light border text-center py-5">
+  <i class="bi bi-search fs-1 text-muted d-block mb-2"></i>
+  <div class="fw-semibold">{{ t('no_results') }}</div>
+</div>
+{% endif %}
+{% endblock %}

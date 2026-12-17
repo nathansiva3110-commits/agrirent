@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Admin Summary Report{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 no-print">
+  <h1 class="h3 fw-bold mb-0"><i class="bi bi-file-earmark-bar-graph text-success me-2"></i>AgriRent Platform Report</h1>
+  <div class="d-flex gap-2">
+    <button onclick="window.print()" class="btn btn-outline-secondary"><i class="bi bi-printer me-1"></i>Print Report</button>
+    <a href="{{ url_for('admin.export_csv') }}" class="btn btn-agri"><i class="bi bi-download me-1"></i>Download CSV</a>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-dark">Back</a>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-4 p-4">
+  <h5 class="fw-bold mb-3">Revenue &amp; Bookings by Equipment Category</h5>
+  <table class="table table-bordered align-middle mb-0">
+    <thead class="table-light">
+      <tr>
+        <th>Category</th>
+        <th>Listed Equipment</th>
+        <th>Total Bookings</th>
+        <th>Paid Revenue (₹)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in category_stats %}
+      <tr>
+        <td class="fw-semibold">{{ row.name_en }}</td>
+        <td>{{ row.equipment_count }}</td>
+        <td>{{ row.booking_count }}</td>
+        <td class="fw-bold text-success">₹{{ "%.2f"|format(row.revenue) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card border-0 shadow-sm p-4">
+  <h5 class="fw-bold mb-3">Payment Transactions Ledger</h5>
+  <table class="table table-sm table-striped align-middle mb-0">
+    <thead class="table-light">
+      <tr>
+        <th>Transaction Ref</th>
+        <th>Booking</th>
+        <th>Farmer</th>
+        <th>Equipment</th>
+        <th>Method</th>
+        <th>Status</th>
+        <th>Amount (₹)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in recent_payments %}
+      <tr>
+        <td class="fw-semibold">{{ p.transaction_ref }}</td>
+        <td>{{ p.booking_code }}</td>
+        <td>{{ p.farmer_name }}</td>
+        <td>{{ p.equipment_name }}</td>
+        <td>{{ p.payment_method }}</td>
+        <td><span class="badge bg-{{ 'success' if p.payment_status == 'paid' else 'secondary' }}">{{ p.payment_status }}</span></td>
+        <td class="fw-bold">₹{{ "%.2f"|format(p.amount) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

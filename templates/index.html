@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_home') }}{% endblock %}
+
+{% block content %}
+<!-- Hero Banner -->
+<section class="hero-section p-4 p-lg-5 mb-5 shadow">
+  <div class="row align-items-center g-4">
+    <div class="col-lg-7">
+      <span class="badge bg-warning text-dark mb-3 px-3 py-2 rounded-pill">
+        <i class="bi bi-patch-check-fill me-1"></i>{{ t('tagline') }}
+      </span>
+      <h1 class="display-5 fw-bold mb-3">{{ t('hero_title') }}</h1>
+      <p class="lead opacity-90 mb-4">{{ t('hero_subtitle') }}</p>
+      <div class="d-flex flex-wrap gap-3">
+        <a href="{{ url_for('main.equipment_list') }}" class="btn btn-warning btn-lg fw-semibold text-dark px-4">
+          <i class="bi bi-search me-2"></i>{{ t('hero_cta_browse') }}
+        </a>
+        {% if not current_user %}
+        <a href="{{ url_for('auth.register') }}" class="btn btn-outline-light btn-lg px-4">
+          <i class="bi bi-person-plus me-2"></i>{{ t('hero_cta_register') }}
+        </a>
+        {% else %}
+        <a href="{{ dashboard_url }}" class="btn btn-outline-light btn-lg px-4">
+          <i class="bi bi-speedometer2 me-2"></i>{{ t('nav_dashboard') }}
+        </a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="row g-3">
+        <div class="col-6">
+          <div class="card stat-card p-3 text-dark">
+            <div class="text-success fs-3 fw-bold">{{ stats.equipment_count }}+</div>
+            <div class="small text-muted">{{ t('stat_verified_machinery') }}</div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="card stat-card p-3 text-dark">
+            <div class="text-success fs-3 fw-bold">{{ stats.farmer_count }}+</div>
+            <div class="small text-muted">{{ t('stat_registered_farmers') }}</div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="card stat-card p-3 text-dark">
+            <div class="text-success fs-3 fw-bold">{{ stats.owner_count }}+</div>
+            <div class="small text-muted">{{ t('stat_equipment_owners') }}</div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="card stat-card p-3 text-dark">
+            <div class="text-success fs-3 fw-bold">{{ stats.completed_bookings }}+</div>
+            <div class="small text-muted">{{ t('stat_completed_rentals') }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Quick Search Bar -->
+<section class="card border-0 shadow-sm p-3 p-md-4 mb-5">
+  <form method="get" action="{{ url_for('main.equipment_list') }}" class="row g-2 align-items-center">
+    <div class="col-md-5">
+      <input type="text" name="q" class="form-control form-control-lg" placeholder="{{ t('search_placeholder') }}">
+    </div>
+    <div class="col-md-3">
+      <select name="category" class="form-select form-select-lg">
+        <option value="">{{ t('all_categories') }}</option>
+        {% for c in categories %}
+        <option value="{{ c.id }}">{{ c.name_ta if lang == 'ta' else c.name_en }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="rental_type" class="form-select form-select-lg">
+        <option value="hourly">{{ t('hourly') }}</option>
+        <option value="daily">{{ t('daily') }}</option>
+      </select>
+    </div>
+    <div class="col-md-2 d-grid">
+      <button type="submit" class="btn btn-agri btn-lg fw-semibold">
+        <i class="bi bi-search me-1"></i>{{ t('filter_btn') }}
+      </button>
+    </div>
+  </form>
+</section>
+
+<!-- Categories -->
+<section class="mb-5">
+  <h2 class="h4 fw-bold mb-3"><i class="bi bi-grid-fill text-success me-2"></i>{{ t('categories_heading') }}</h2>
+  <div class="row g-3">
+    {% for c in categories %}
+    <div class="col-6 col-md-4 col-lg-2">
+      <a href="{{ url_for('main.equipment_list', category=c.id) }}" class="category-pill d-block p-3 text-center h-100 shadow-sm">
+        <i class="bi {{ c.icon }} fs-2 text-success d-block mb-2"></i>
+        <div class="fw-semibold">{{ c.name_ta if lang == 'ta' else c.name_en }}</div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Featured Machinery -->
+<section class="mb-5">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h4 fw-bold mb-0"><i class="bi bi-stars text-warning me-2"></i>{{ t('featured_heading') }}</h2>
+    <a href="{{ url_for('main.equipment_list') }}" class="btn btn-outline-success btn-sm">{{ t('view_all') }}</a>
+  </div>
+  <div class="row g-4">
+    {% for item in featured %}
+    <div class="col-md-6 col-lg-4">
+      <div class="card equipment-card h-100">
+        <div class="equipment-img-wrap">
+          <img src="{{ url_for('static', filename=item.image_path) }}" alt="{{ item.name }}">
+        </div>
+        <div class="card-body d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="badge bg-success-subtle text-success border border-success-subtle">
+              {{ item.category_name_ta if lang == 'ta' else item.category_name_en }}
+            </span>
+            <span class="small text-muted"><i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ item.location }}</span>
+          </div>
+          <h5 class="card-title fw-bold mb-1">{{ item.name }}</h5>
+          <p class="small text-muted mb-2">{{ item.brand_model }}</p>
+          <div class="d-flex gap-2 mb-3 flex-wrap">
+            <span class="price-badge small">₹{{ "%.0f"|format(item.hourly_rate) }} {{ t('per_hour') }}</span>
+            <span class="price-badge small">₹{{ "%.0f"|format(item.daily_rate) }} {{ t('per_day') }}</span>
+          </div>
+          <div class="mt-auto d-flex justify-content-between align-items-center">
+            <span class="small text-warning fw-semibold">
+              <i class="bi bi-star-fill"></i> {{ item.avg_rating if item.avg_rating else 'New' }}
+              {% if item.review_count %}({{ item.review_count }}){% endif %}
+            </span>
+            <a href="{{ url_for('main.equipment_detail', equipment_id=item.id) }}" class="btn btn-agri btn-sm px-3">
+              {{ t('view_details') }}
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- How it works -->
+<section class="card border-0 shadow-sm p-4 p-lg-5 bg-white">
+  <h2 class="h4 fw-bold text-center mb-4">{{ t('how_it_works') }}</h2>
+  <div class="row g-4 text-center">
+    <div class="col-md-4">
+      <div class="p-3">
+        <i class="bi bi-search-heart fs-1 text-success mb-2 d-block"></i>
+        <h5 class="fw-bold">{{ t('step_1_title') }}</h5>
+        <p class="text-muted small mb-0">{{ t('step_1_desc') }}</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="p-3">
+        <i class="bi bi-calendar2-check fs-1 text-success mb-2 d-block"></i>
+        <h5 class="fw-bold">{{ t('step_2_title') }}</h5>
+        <p class="text-muted small mb-0">{{ t('step_2_desc') }}</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="p-3">
+        <i class="bi bi-credit-card-2-front fs-1 text-success mb-2 d-block"></i>
+        <h5 class="fw-bold">{{ t('step_3_title') }}</h5>
+        <p class="text-muted small mb-0">{{ t('step_3_desc') }}</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
